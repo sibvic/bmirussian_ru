@@ -43,6 +43,7 @@ def sync_table(project: Project, cfg: dict) -> None:
     state = project.load_state()
     state["table_mtime"] = mtime
     project.save_state(state)
+    export_srt(project)
 
 
 def export_table(project: Project, cfg: dict) -> None:

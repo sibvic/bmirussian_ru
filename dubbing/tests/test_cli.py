@@ -47,5 +47,6 @@ def test_table_edits_are_picked_up_on_next_run(tmp_path, monkeypatch):
     os.utime(project.table_path, (st.st_atime, st.st_mtime + 10))
 
     monkeypatch.setattr(cli, "run_stage", lambda *a: None)
-    assert cli.main(["run", str(video), "--stages", "table"]) == 0
+    assert cli.main(["run", str(video), "--stages", "translate"]) == 0
     assert project.load_segments()[0].ru == "Поехали!"
+    assert "Поехали!" in (project.root / "ru.srt").read_text(encoding="utf-8")

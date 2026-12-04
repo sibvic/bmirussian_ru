@@ -66,8 +66,10 @@ class Project:
         state = self.load_state()
         if not state.get("video"):
             return False
-        size = Path(video).stat().st_size if Path(video).is_file() else None
-        return Path(state["video"]).name != Path(video).name or state.get("video_size", size) != size
+        video = Path(video).resolve()
+        if Path(state["video"]).name != video.name:
+            return True
+        return video.is_file() and state.get("video_size", video.stat().st_size) != video.stat().st_size
 
     def init(self, video: Path, srt: Path | None) -> dict:
         other = self.belongs_to_other(video)

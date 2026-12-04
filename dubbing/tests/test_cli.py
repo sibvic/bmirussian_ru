@@ -140,3 +140,15 @@ def test_same_named_different_video_needs_force(tmp_path, monkeypatch):
     proj = str(tmp_path / "p")
     assert cli.main(["run", str(a), "--project", proj]) == 0
     assert cli.main(["run", str(b), "--project", proj]) == 1
+
+
+def test_offline_or_symlinked_video_keeps_its_project(tmp_path):
+    video = tmp_path / "ep01.mp4"
+    video.write_bytes(b"abc")
+    project = Project(tmp_path / "p")
+    project.init(video, None)
+    link = tmp_path / "alias.mp4"
+    link.symlink_to(video)
+    assert not project.belongs_to_other(link)
+    video.unlink()
+    assert not project.belongs_to_other(video)

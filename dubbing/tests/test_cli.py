@@ -129,3 +129,14 @@ def test_moved_video_keeps_its_project(tmp_path, monkeypatch):
     assert cli.main(["run", str(new), "--project", proj, "--stages", "translate"]) == 0
     state = Project(tmp_path / "ep01.bmidub").load_state()
     assert state["video"] == str(new.resolve()) and state["stages"]
+
+
+def test_same_named_different_video_needs_force(tmp_path, monkeypatch):
+    monkeypatch.setattr(cli, "run_stage", lambda *a: None)
+    a, b = tmp_path / "x" / "ep01.mp4", tmp_path / "y" / "ep01.mp4"
+    for v, data in ((a, b"aa"), (b, b"bbbb")):
+        v.parent.mkdir()
+        v.write_bytes(data)
+    proj = str(tmp_path / "p")
+    assert cli.main(["run", str(a), "--project", proj]) == 0
+    assert cli.main(["run", str(b), "--project", proj]) == 1

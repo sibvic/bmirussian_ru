@@ -149,8 +149,8 @@ def cmd_run(args) -> int:
     for video in videos:
         project = Project.for_video(video, Path(args.project) if args.project else None)
         srt = Path(args.srt) if args.srt else find_srt(video)
-        owner = project.load_state().get("video")
-        if owner and Path(owner).name != video.name and not args.force:
+        if project.belongs_to_other(video) and not args.force:
+            owner = project.load_state()["video"]
             log(f"{project.root} belongs to {owner}; use another --project or add --force to reuse it")
             return 1
         project.init(video, srt)

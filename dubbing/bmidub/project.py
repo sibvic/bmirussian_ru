@@ -61,12 +61,20 @@ class Project:
         self.root.mkdir(parents=True, exist_ok=True)
         self.state_path.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    def init(self, video: Path, srt: Path | None) -> dict:
+    def belongs_to_other(self, video: Path) -> bool:
+        """True if the project was made for a different video (a moved copy of the same file still matches)."""
         state = self.load_state()
-        video = str(Path(video).resolve())
-        if state.get("video") and Path(state["video"]).name != Path(video).name:
-            state = {"stages": {}}
-        state["video"] = video
+        if not state.get("video"):
+            return False
+        size = Path(video).stat().st_size if Path(video).is_file() else None
+        return Path(state["video"]).name != Path(video).name or state.get("video_size", size) != size
+
+    def init(self, video: Path, srt: Path | None) -> dict:
+        other = self.belongs_to_other(video)
+        state = {"stages": {}} if other else self.load_state()
+        state["video"] = str(Path(video).resolve())
+        if Path(video).is_file():
+            state["video_size"] = Path(video).stat().st_size
         if srt:
             state["srt"] = str(Path(srt).resolve())
         self.save_state(state)

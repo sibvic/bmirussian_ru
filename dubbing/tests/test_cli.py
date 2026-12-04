@@ -102,3 +102,16 @@ def test_import_with_new_rows_is_not_repeated(tmp_path, monkeypatch):
     monkeypatch.setattr(bmidub.table, "read_table", lambda *a: calls.append(a))
     cli.sync_table(project, cfg)
     assert not calls and project.load_segments()[1].ru == "Отлично"
+
+
+def test_run_refuses_project_of_another_video_without_force(tmp_path, monkeypatch):
+    monkeypatch.setattr(cli, "run_stage", lambda *a: None)
+    a, b = tmp_path / "a.mp4", tmp_path / "b.mp4"
+    a.write_bytes(b"")
+    b.write_bytes(b"")
+    proj = str(tmp_path / "shared")
+    assert cli.main(["run", str(a), "--project", proj]) == 0
+    assert cli.main(["run", str(b), "--project", proj]) == 1
+    assert Project(tmp_path / "shared").load_state()["video"] == str(a.resolve())
+    assert cli.main(["run", str(b), "--project", proj, "--force"]) == 0
+    assert Project(tmp_path / "shared").load_state()["video"] == str(b.resolve())

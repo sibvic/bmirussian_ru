@@ -125,6 +125,7 @@ def test_moved_video_keeps_its_project(tmp_path, monkeypatch):
         v.write_bytes(b"")
     proj = str(tmp_path / "ep01.bmidub")
     assert cli.main(["run", str(old), "--project", proj]) == 0
+    Project(tmp_path / "ep01.bmidub").mark_done("segments")
     assert cli.main(["run", str(new), "--project", proj, "--stages", "translate"]) == 0
     state = Project(tmp_path / "ep01.bmidub").load_state()
     assert state["video"] == str(new.resolve()) and state["stages"]

@@ -50,3 +50,16 @@ def test_table_edits_are_picked_up_on_next_run(tmp_path, monkeypatch):
     assert cli.main(["run", str(video), "--stages", "translate"]) == 0
     assert project.load_segments()[0].ru == "Поехали!"
     assert "Поехали!" in (project.root / "ru.srt").read_text(encoding="utf-8")
+
+
+def test_segments_rerun_refuses_to_drop_edits_without_force(tmp_path):
+    project = Project(tmp_path / "p")
+    state = project.init(tmp_path / "v.mp4", tmp_path / "v.srt")
+    project.save_segments([Segment(id="m0001", start=0, end=1, ru="правка")])
+    try:
+        cli.run_stage("segments", project, {"segments": {}}, force=False)
+    except RuntimeError as e:
+        assert "--force" in str(e)
+    else:
+        raise AssertionError("expected RuntimeError")
+    assert project.load_segments()[0].ru == "правка"

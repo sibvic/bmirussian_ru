@@ -85,6 +85,9 @@ def run_stage(stage: str, project: Project, cfg: dict, force: bool) -> None:
 
         if not state.get("srt"):
             raise RuntimeError("No SRT found: pass --srt or put <video>.srt next to the video")
+        if project.segments_path.is_file() and not force:
+            raise RuntimeError("segments.json exists; rebuilding drops table edits, speakers and translations. "
+                               "Add --force to rebuild")
         seg_cfg = cfg["segments"]
         vocals = load_mono(project.vocals if project.vocals.is_file() else project.audio)
         segments = build_segments(

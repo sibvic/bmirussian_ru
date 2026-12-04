@@ -63,3 +63,12 @@ def test_segments_rerun_refuses_to_drop_edits_without_force(tmp_path):
     else:
         raise AssertionError("expected RuntimeError")
     assert project.load_segments()[0].ru == "правка"
+
+
+def test_init_with_another_video_resets_stages(tmp_path):
+    project = Project(tmp_path / "p")
+    project.init(tmp_path / "a.mp4", tmp_path / "a.srt")
+    project.mark_done("extract")
+    assert project.init(tmp_path / "a.mp4", None)["stages"]
+    state = project.init(tmp_path / "b.mp4", None)
+    assert state["stages"] == {} and "srt" not in state

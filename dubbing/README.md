@@ -43,11 +43,12 @@ $env:OPENAI_API_KEY = "..."            # ключ для перевода
 # SRT ищется рядом с видео: ep01.ja.srt, ep01.jp.srt или ep01.srt
 bmidub run G:\videos\ep01.mp4
 bmidub run "G:\videos\BM 1995\*.mp4"          # пачкой
-bmidub run ep01.mp4 --srt other.srt --stages segments,diarize,table
+bmidub run ep01.mp4 --srt other.srt --stages segments,diarize,table --force
 ```
 
 Готовые этапы пропускаются; `--stages` запускает указанные принудительно, `--force` перезапускает всё
-(и перезаписывает уже назначенных спикеров и переводы).
+(и перезаписывает уже назначенных спикеров и переводы). Этап `segments` поверх существующего
+`segments.json` без `--force` не запускается: пересборка стирает правки из таблицы.
 
 ### Редактура
 

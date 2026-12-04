@@ -72,8 +72,9 @@ class Project:
         return video.is_file() and state.get("video_size", video.stat().st_size) != video.stat().st_size
 
     def init(self, video: Path, srt: Path | None) -> dict:
-        other = self.belongs_to_other(video)
-        state = {"stages": {}} if other else self.load_state()
+        state = self.load_state()
+        if self.belongs_to_other(video):
+            state = {"stages": {}, "table_mtime": state.get("table_mtime", 0)}
         state["video"] = str(Path(video).resolve())
         if Path(video).is_file():
             state["video_size"] = Path(video).stat().st_size

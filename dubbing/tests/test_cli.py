@@ -71,8 +71,11 @@ def test_init_with_another_video_resets_stages(tmp_path):
     project.init(tmp_path / "a.mp4", tmp_path / "a.srt")
     project.mark_done("extract")
     assert project.init(tmp_path / "a.mp4", None)["stages"]
+    state = project.load_state()
+    state["table_mtime"] = 123.0
+    project.save_state(state)
     state = project.init(tmp_path / "b.mp4", None)
-    assert state["stages"] == {} and "srt" not in state
+    assert state["stages"] == {} and "srt" not in state and state["table_mtime"] == 123.0
 
 
 def test_import_with_new_rows_is_not_repeated(tmp_path, monkeypatch):

@@ -1,0 +1,51 @@
+import json
+
+from bmidub import cli
+from bmidub.project import Project, Segment, find_srt
+
+
+def test_find_srt_prefers_ja(tmp_path):
+    video = tmp_path / "ep01.mp4"
+    (tmp_path / "ep01.srt").write_text("x")
+    assert find_srt(video) == tmp_path / "ep01.srt"
+    (tmp_path / "ep01.ja.srt").write_text("x")
+    assert find_srt(video) == tmp_path / "ep01.ja.srt"
+
+
+def test_run_skips_done_stages_and_runs_explicit(tmp_path, monkeypatch):
+    video = tmp_path / "ep01.mp4"
+    video.write_bytes(b"")
+    calls = []
+    monkeypatch.setattr(cli, "run_stage", lambda stage, project, cfg, force: (calls.append(stage), project.mark_done(stage)))
+    assert cli.main(["run", str(video)]) == 0
+    assert calls == cli.STAGES
+    calls.clear()
+    assert cli.main(["run", str(video)]) == 0
+    assert calls == []
+    assert cli.main(["run", str(video), "--stages", "translate,table"]) == 0
+    assert calls == ["translate", "table"]
+    assert cli.main(["run", str(video), "--stages", "bogus"]) == 1
+    state = json.loads((tmp_path / "ep01.bmidub" / "project.json").read_text())
+    assert state["video"] == str(video.resolve())
+
+
+def test_table_edits_are_picked_up_on_next_run(tmp_path, monkeypatch):
+    video = tmp_path / "ep01.mp4"
+    video.write_bytes(b"")
+    project = Project.for_video(video)
+    project.init(video, None)
+    project.save_segments([Segment(id="s0001", start=0, end=2, ja="行くぞ")])
+    assert cli.main(["table", str(project.root)]) == 0
+    assert (project.root / "ja.refined.srt").is_file()
+
+    from openpyxl import load_workbook
+    import os
+    wb = load_workbook(project.table_path)
+    wb.active["K2"] = "Поехали!"
+    wb.save(project.table_path)
+    st = project.table_path.stat()
+    os.utime(project.table_path, (st.st_atime, st.st_mtime + 10))
+
+    monkeypatch.setattr(cli, "run_stage", lambda *a: None)
+    assert cli.main(["run", str(video), "--stages", "table"]) == 0
+    assert project.load_segments()[0].ru == "Поехали!"

@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bmidub"
+version = "0.1.0"
+description = "BMIRussian voiceover pipeline: Japanese video -> refined subtitles -> Russian script"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy",
+    "openpyxl",
+]
+
+[project.optional-dependencies]
+asr = ["faster-whisper>=1.1"]
+separate = ["audio-separator[gpu]>=0.30", "audioread"]
+diarize = ["speechbrain>=1.0", "scikit-learn", "torchaudio"]
+translate = ["openai>=1.40"]
+all = ["bmidub[asr,separate,diarize,translate]"]
+dev = ["pytest"]
+
+[project.scripts]
+bmidub = "bmidub.cli:main"
+
+[tool.setuptools]
+packages = ["bmidub"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

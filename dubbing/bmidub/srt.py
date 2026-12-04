@@ -2,7 +2,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-_TIME = re.compile(r"(\d+):(\d{1,2}):(\d{1,2})[,.](\d{1,3})")
+_TIME = re.compile(r"(\d+):(\d{1,2}):(\d{1,2})(?:[,.](\d{1,3}))?")
 _TAG = re.compile(r"<[^>]+>|\{\\[^}]*\}")
 
 
@@ -18,7 +18,7 @@ def parse_time(value: str) -> float:
     if not m:
         raise ValueError(f"Bad SRT time: {value!r}")
     h, mi, s, ms = m.groups()
-    return int(h) * 3600 + int(mi) * 60 + int(s) + int(ms.ljust(3, "0")) / 1000
+    return int(h) * 3600 + int(mi) * 60 + int(s) + int((ms or "0").ljust(3, "0")) / 1000
 
 
 def format_time(seconds: float, sep: str = ",") -> str:
@@ -48,7 +48,8 @@ def parse_srt(content: str) -> list[Cue]:
 
 def read_srt(path: Path) -> list[Cue]:
     raw = Path(path).read_bytes()
-    for enc in ("utf-8-sig", "utf-16", "cp932"):
+    encodings = ("utf-16",) if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else ("utf-8-sig", "cp932")
+    for enc in encodings:
         try:
             return parse_srt(raw.decode(enc))
         except UnicodeDecodeError:

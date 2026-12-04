@@ -41,7 +41,7 @@ def sync_table(project: Project, cfg: dict) -> None:
     log(f"Importing edits from {project.table_path.name}")
     project.save_segments(read_table(project.table_path, project.load_segments()))
     state = project.load_state()
-    state["table_mtime"] = mtime
+    state["table_mtime"] = project.table_path.stat().st_mtime
     project.save_state(state)
     export_srt(project)
 

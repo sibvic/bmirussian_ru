@@ -72,3 +72,31 @@ def test_init_with_another_video_resets_stages(tmp_path):
     assert project.init(tmp_path / "a.mp4", None)["stages"]
     state = project.init(tmp_path / "b.mp4", None)
     assert state["stages"] == {} and "srt" not in state
+
+
+def test_import_with_new_rows_is_not_repeated(tmp_path, monkeypatch):
+    from openpyxl import load_workbook
+
+    video = tmp_path / "ep01.mp4"
+    video.write_bytes(b"")
+    project = Project.for_video(video)
+    project.init(video, None)
+    project.save_segments([Segment(id="s0001", start=1, end=2, ja="はい")])
+    cli.export_table(project, cli.config_for(project, None))
+    wb = load_workbook(project.table_path)
+    wb.active.append([None, "00:00:06.000", "00:00:07.000", None, None, None, None, "よし"])
+    wb.save(project.table_path)
+    state = project.load_state()
+    state["table_mtime"] -= 10
+    project.save_state(state)
+    cfg = cli.config_for(project, None)
+    cli.sync_table(project, cfg)
+    segs = project.load_segments()
+    segs[1].ru = "Отлично"
+    project.save_segments(segs)
+    calls = []
+    monkeypatch.setattr(cli, "read_table", lambda *a: calls.append(a), raising=False)
+    import bmidub.table
+    monkeypatch.setattr(bmidub.table, "read_table", lambda *a: calls.append(a))
+    cli.sync_table(project, cfg)
+    assert not calls and project.load_segments()[1].ru == "Отлично"

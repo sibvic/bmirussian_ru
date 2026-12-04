@@ -1,4 +1,5 @@
 """Script table (xlsx) for human review: timings, speakers, Japanese and Russian text."""
+import datetime
 from pathlib import Path
 
 from openpyxl import Workbook, load_workbook
@@ -61,6 +62,17 @@ def write_table(path: Path, segments: list[Segment], letters_per_second: float, 
     wb.save(path)
 
 
+def _cell_text(value) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, datetime.timedelta):
+        return format_time(value.total_seconds(), ".")
+    if isinstance(value, (datetime.time, datetime.datetime)):
+        t = value.time() if isinstance(value, datetime.datetime) else value
+        return format_time(t.hour * 3600 + t.minute * 60 + t.second + t.microsecond / 1e6, ".")
+    return str(value).strip()
+
+
 def read_table(path: Path, segments: list[Segment]) -> list[Segment]:
     """Apply edits from the table. Rows without id become new segments."""
     ws = load_workbook(path).active
@@ -70,7 +82,7 @@ def read_table(path: Path, segments: list[Segment]) -> list[Segment]:
     new_count = sum(1 for s in segments if s.id.startswith("m"))
 
     for raw in rows:
-        row = {h: ("" if v is None else str(v).strip()) for h, v in zip(header, raw) if h}
+        row = {h: _cell_text(v) for h, v in zip(header, raw) if h}
         if not any(row.get(k) for k in ("id", "ja", "ru", "start")):
             continue
         seg = by_id.get(row.get("id", ""))

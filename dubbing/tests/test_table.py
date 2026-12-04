@@ -1,3 +1,5 @@
+import datetime
+
 from openpyxl import load_workbook
 
 from bmidub.project import Segment
@@ -39,3 +41,16 @@ def test_text_starting_with_equals_is_not_a_formula(tmp_path):
     assert ws.cell(2, header.index("chars") + 1).data_type == "f"
     assert read_table(path, [Segment(id="s0001", start=0, end=1)])[0].ja_srt == ""
     assert read_table(path, [Segment(id="s0001", start=0, end=1)])[0].ru == "=2"
+
+
+def test_excel_converted_times_are_parsed(tmp_path):
+    path = tmp_path / "script.xlsx"
+    segs = [Segment(id="s0001", start=1.0, end=2.0)]
+    write_table(path, segs, 12, 0.15)
+    wb = load_workbook(path)
+    ws = wb.active
+    ws["B2"] = datetime.time(0, 0, 7)
+    ws["C2"] = "00:00:08"
+    wb.save(path)
+    out = read_table(path, segs)
+    assert (out[0].start, out[0].end) == (7.0, 8.0)

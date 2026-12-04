@@ -115,3 +115,16 @@ def test_run_refuses_project_of_another_video_without_force(tmp_path, monkeypatc
     assert Project(tmp_path / "shared").load_state()["video"] == str(a.resolve())
     assert cli.main(["run", str(b), "--project", proj, "--force"]) == 0
     assert Project(tmp_path / "shared").load_state()["video"] == str(b.resolve())
+
+
+def test_moved_video_keeps_its_project(tmp_path, monkeypatch):
+    monkeypatch.setattr(cli, "run_stage", lambda *a: None)
+    old, new = tmp_path / "old" / "ep01.mp4", tmp_path / "new" / "ep01.mp4"
+    for v in (old, new):
+        v.parent.mkdir()
+        v.write_bytes(b"")
+    proj = str(tmp_path / "ep01.bmidub")
+    assert cli.main(["run", str(old), "--project", proj]) == 0
+    assert cli.main(["run", str(new), "--project", proj, "--stages", "translate"]) == 0
+    state = Project(tmp_path / "ep01.bmidub").load_state()
+    assert state["video"] == str(new.resolve()) and state["stages"]

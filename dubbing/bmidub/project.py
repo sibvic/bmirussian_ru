@@ -64,7 +64,7 @@ class Project:
     def init(self, video: Path, srt: Path | None) -> dict:
         state = self.load_state()
         video = str(Path(video).resolve())
-        if state.get("video") not in (None, video):
+        if state.get("video") and Path(state["video"]).name != Path(video).name:
             state = {"stages": {}}
         state["video"] = video
         if srt:

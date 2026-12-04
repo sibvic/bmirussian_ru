@@ -75,13 +75,15 @@ def _cell_text(value) -> str:
 
 def read_table(path: Path, segments: list[Segment]) -> list[Segment]:
     """Apply edits from the table. Rows without id become new segments."""
-    ws = load_workbook(path).active
+    wb = load_workbook(path)
+    ws = wb.active
     rows = ws.iter_rows(values_only=True)
     header = [str(h).strip() if h is not None else "" for h in next(rows)]
     by_id = {s.id: s for s in segments}
     new_count = sum(1 for s in segments if s.id.startswith("m"))
 
-    for raw in rows:
+    assigned = []
+    for row_no, raw in enumerate(rows, 2):
         row = {h: _cell_text(v) for h, v in zip(header, raw) if h}
         if not any(row.get(k) for k in ("id", "ja", "ru", "start")):
             continue
@@ -93,6 +95,7 @@ def read_table(path: Path, segments: list[Segment]) -> list[Segment]:
             seg = Segment(id=f"m{new_count:04d}", start=0.0, end=0.0, source="manual")
             by_id[seg.id] = seg
             segments.append(seg)
+            assigned.append((row_no, seg.id))
         for key in EDITABLE & row.keys():
             value = row[key]
             if key in ("start", "end"):
@@ -102,5 +105,13 @@ def read_table(path: Path, segments: list[Segment]) -> list[Segment]:
                 seg.skip = value.lower() in _YES
             else:
                 setattr(seg, key, value)
+    if assigned and "id" in header:
+        id_col = header.index("id") + 1
+        for row_no, seg_id in assigned:
+            ws.cell(row_no, id_col).value = seg_id
+        try:
+            wb.save(path)
+        except PermissionError as e:
+            raise RuntimeError(f"Close {path.name} in Excel and retry: new rows need ids written back") from e
     segments.sort(key=lambda s: s.start)
     return segments

@@ -54,3 +54,16 @@ def test_excel_converted_times_are_parsed(tmp_path):
     wb.save(path)
     out = read_table(path, segs)
     assert (out[0].start, out[0].end) == (7.0, 8.0)
+
+
+def test_new_rows_get_ids_written_back_so_reimport_does_not_duplicate(tmp_path):
+    path = tmp_path / "script.xlsx"
+    segs = [Segment(id="s0001", start=1.0, end=2.0, ja="はい")]
+    write_table(path, segs, 12, 0.15)
+    wb = load_workbook(path)
+    wb.active.append([None, "00:00:06.000", "00:00:07.500", None, None, None, None, "よし"])
+    wb.save(path)
+    segs = read_table(path, segs)
+    assert load_workbook(path).active["A3"].value == "m0001"
+    segs = read_table(path, segs)
+    assert [s.id for s in segs] == ["s0001", "m0001"]

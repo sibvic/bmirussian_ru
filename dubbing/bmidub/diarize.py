@@ -1,4 +1,5 @@
 """Label speakers by clustering per-segment voice embeddings."""
+import re
 from pathlib import Path
 from typing import Callable
 
@@ -66,15 +67,21 @@ def assign_speakers(
         seg.speaker = order[max(sims, key=sims.get)]
 
 
+def safe_dirname(name: str) -> str:
+    cleaned = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", name).strip(" .")
+    return cleaned or "_"
+
+
 def export_reference_clips(segments: list[Segment], vocals: np.ndarray, out_dir: Path, per_speaker: int) -> None:
     """Save the longest clean clips of each speaker; later stages use them as voice references."""
     clean = [s for s in segments if s.speaker and s.speaker != UNKNOWN and not s.skip
              and not set(s.flags) & {"overlap", "low_conf", "no_speech", "mismatch"}]
     for speaker in sorted({s.speaker for s in clean}):
         best = sorted((s for s in clean if s.speaker == speaker), key=lambda s: -s.duration)[:per_speaker]
+        folder = out_dir / safe_dirname(speaker)
         for seg in best:
-            write_wav(out_dir / speaker / f"{seg.id}.wav", slice_audio(vocals, seg.start, seg.end))
-            (out_dir / speaker / f"{seg.id}.txt").write_text(seg.ja, encoding="utf-8")
+            write_wav(folder / f"{seg.id}.wav", slice_audio(vocals, seg.start, seg.end))
+            (folder / f"{seg.id}.txt").write_text(seg.ja, encoding="utf-8")
 
 
 class SpeechBrainEmbedder:

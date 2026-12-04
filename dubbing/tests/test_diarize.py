@@ -38,3 +38,11 @@ def test_export_reference_clips_takes_longest_clean(tmp_path):
     export_reference_clips(segs, vocals, tmp_path, per_speaker=1)
     assert sorted(p.name for p in (tmp_path / "SPK1").iterdir()) == ["s0002.txt", "s0002.wav"]
     assert not (tmp_path / "?").exists()
+
+
+def test_reference_clip_folders_stay_inside_output_dir(tmp_path):
+    out = tmp_path / "speakers"
+    vocals = np.zeros(16000 * 5, dtype=np.float32)
+    export_reference_clips([make(1, 0, 2, speaker="../../evil", ja="a")], vocals, out, per_speaker=1)
+    written = [p for p in tmp_path.rglob("*.wav")]
+    assert len(written) == 1 and out in written[0].parents

@@ -1,4 +1,5 @@
 import json
+import os
 
 from bmidub import cli
 from bmidub.project import Project, Segment, find_srt
@@ -86,8 +87,10 @@ def test_import_with_new_rows_is_not_repeated(tmp_path, monkeypatch):
     wb = load_workbook(project.table_path)
     wb.active.append([None, "00:00:06.000", "00:00:07.000", None, None, None, None, "よし"])
     wb.save(project.table_path)
+    edited = project.table_path.stat().st_mtime - 100
+    os.utime(project.table_path, (edited, edited))
     state = project.load_state()
-    state["table_mtime"] -= 10
+    state["table_mtime"] = edited - 100
     project.save_state(state)
     cfg = cli.config_for(project, None)
     cli.sync_table(project, cfg)
@@ -95,7 +98,6 @@ def test_import_with_new_rows_is_not_repeated(tmp_path, monkeypatch):
     segs[1].ru = "Отлично"
     project.save_segments(segs)
     calls = []
-    monkeypatch.setattr(cli, "read_table", lambda *a: calls.append(a), raising=False)
     import bmidub.table
     monkeypatch.setattr(bmidub.table, "read_table", lambda *a: calls.append(a))
     cli.sync_table(project, cfg)

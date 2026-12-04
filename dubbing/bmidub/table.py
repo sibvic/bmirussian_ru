@@ -42,6 +42,10 @@ def write_table(path: Path, segments: list[Segment], letters_per_second: float, 
             "direction": s.direction, "comment": s.comment,
         }
         ws.append([values[n] for n in names])
+        for i, name in enumerate(names, 1):
+            cell = ws.cell(row, i)
+            if name != "chars" and isinstance(cell.value, str):
+                cell.data_type = "s"
         for i in range(1, len(names) + 1):
             ws.cell(row, i).alignment = Alignment(wrap_text=True, vertical="top")
         if s.flags:

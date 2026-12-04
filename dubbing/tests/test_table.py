@@ -28,3 +28,14 @@ def test_round_trip_with_edits_new_rows_and_skip(tmp_path):
     assert out[0].speaker == "Цутия" and out[0].ru == "Вперёд!" and out[0].flags == ["low_conf"]
     assert out[1].skip and out[1].start == 4.2
     assert (out[2].start, out[2].end, out[2].ja, out[2].ru, out[2].source) == (6.0, 7.5, "よし", "Отлично", "manual")
+
+
+def test_text_starting_with_equals_is_not_a_formula(tmp_path):
+    path = tmp_path / "script.xlsx"
+    write_table(path, [Segment(id="s0001", start=0, end=1, ja="=HYPERLINK(\"x\")", ja_srt="=1+1", ru="=2")], 12, 0.15)
+    ws = load_workbook(path).active
+    header = [c.value for c in ws[1]]
+    assert all(ws.cell(2, header.index(c) + 1).data_type == "s" for c in ("ja", "ja_srt", "ru"))
+    assert ws.cell(2, header.index("chars") + 1).data_type == "f"
+    assert read_table(path, [Segment(id="s0001", start=0, end=1)])[0].ja_srt == ""
+    assert read_table(path, [Segment(id="s0001", start=0, end=1)])[0].ru == "=2"
